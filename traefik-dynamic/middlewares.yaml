@@ -1,0 +1,25 @@
+http:
+  routers:
+    whoami-router:
+      rule: "Host(`172.24.177.40`) || Host(`localhost`)"
+      entryPoints:
+        - web
+      middlewares:
+        - authentik-auth
+      service: whoami-service
+
+  services:
+    whoami-service:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:81"
+
+  middlewares:
+    authentik-auth:
+      forwardAuth:
+        address: "http://172.24.177.40:9000/outpost.goauthentik.io/auth/traefik"
+        trustForwardHeader: true
+        authResponseHeaders:
+          - "X-authentik-username"
+          - "X-authentik-groups"
+          - "X-authentik-email"

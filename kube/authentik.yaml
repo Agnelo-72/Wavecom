@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: authentik-pod
+  labels:
+    app: authentik
+spec:
+  containers:
+  - name: postgres
+    image: docker.io/library/postgres:15-alpine
+    env:
+    - name: POSTGRES_PASSWORD
+      value: "wavecom_pass"
+    - name: POSTGRES_USER
+      value: "authentik"
+    - name: POSTGRES_DB
+      value: "authentik"
+    volumeMounts:
+    - name: postgres-data
+      mountPath: /var/lib/postgresql/data
+
+  - name: redis
+    image: docker.io/library/redis:alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  - name: authentik-server
+    image: ghcr.io/goauthentik/server:2025.6.4
+    command: ["ak", "server"]
+    env:
+    - name: AUTHENTIK_POSTGRESQL__HOST
+      value: "127.0.0.1"
+    - name: AUTHENTIK_POSTGRESQL__USER
+      value: "authentik"
+    - name: AUTHENTIK_POSTGRESQL__NAME
+      value: "authentik"
+    - name: AUTHENTIK_POSTGRESQL__PASSWORD
+      value: "wavecom_pass"
+    - name: AUTHENTIK_REDIS__HOST
+      value: "127.0.0.1"
+    - name: AUTHENTIK_SECRET_KEY
+      value: "SecretKeyWAVECOM"
+    - name: AUTHENTIK_INSECURE
+      value: "true"
+    - name: AUTHENTIK_ALLOWED_HOSTS
+      value: "*"
+    ports:
+    - containerPort: 9000
+      hostPort: 9000
+
+  - name: authentik-worker
+    image: ghcr.io/goauthentik/server:2025.6.4
+    command: ["ak", "worker"]
+    env:
+    - name: AUTHENTIK_POSTGRESQL__HOST
+      value: "127.0.0.1"
+    - name: AUTHENTIK_POSTGRESQL__USER
+      value: "authentik"
+    - name: AUTHENTIK_POSTGRESQL__NAME
+      value: "authentik"
+    - name: AUTHENTIK_POSTGRESQL__PASSWORD
+      value: "wavecom_pass"
+    - name: AUTHENTIK_REDIS__HOST
+      value: "127.0.0.1"
+    - name: AUTHENTIK_SECRET_KEY
+      value: "SecretKeyWAVECOM"
+    - name: AUTHENTIK_INSECURE
+      value: "true"
+
+  volumes:
+  - name: postgres-data
+    hostPath:
+      path: ./pgdata
+      type: DirectoryOrCreate
