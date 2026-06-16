@@ -1,14 +1,27 @@
 http:
   routers:
-    whoami-router:
-      rule: "Host(`172.24.177.40`) || Host(`localhost`)"
+    saml-router:
+      rule: "Host(`172.24.177.40`) && PathPrefix(`/simplesaml`)"
       entryPoints:
         - web
+      priority: 100
+      service: saml-service
+
+    whoami-router:
+      rule: "Host(`172.24.177.40`) && PathPrefix(`/`)"
+      entryPoints:
+        - web
+      priority: 10
       middlewares:
         - authentik-auth
       service: whoami-service
 
   services:
+    saml-service:
+      loadBalancer:
+        servers:
+          - url: "http://172.24.177.40:8082"
+
     whoami-service:
       loadBalancer:
         servers:
@@ -17,7 +30,7 @@ http:
   middlewares:
     authentik-auth:
       forwardAuth:
-        address: "http://172.24.177.40:9000/outpost.goauthentik.io/auth/traefik"
+        address: "http://host.containers.internal:9000/outpost.goauthentik.io/auth/traefik"
         trustForwardHeader: true
         authResponseHeaders:
           - "X-authentik-username"

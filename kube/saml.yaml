@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: saml-pod
+spec:
+  containers:
+  - name: saml-idp
+    image: docker.io/kristophjunge/test-saml-idp:latest
+    ports:
+    - containerPort: 8080
+      hostPort: 8082
+    env:
+      - name: SAML_USERS
+        value: "user_wavecom:wavecom_pass:user_wavecom@wavecom.local"
+      - name: SIMPLESAMLPHP_SP_ENTITY_ID
+        value: "http://172.24.177.40:9000/source/saml/saml-local/"
+      - name: SIMPLESAMLPHP_SP_ASSERTION_CONSUMER_SERVICE
+        value: "http://172.24.177.40:9000/source/saml/saml-local/acs/"
+      - name: SIMPLESAMLPHP_IDP_ENTITYID
+        value: "http://172.24.177.40:8082/simplesaml/saml2/idp/metadata.php"
+      - name: SIMPLESAMLPHP_BASEURLPATH
+        value: "http://172.24.177.40:8082/simplesaml/"
+
+    volumeMounts:
+    - name: authsources-config
+      mountPath: /var/www/simplesamlphp/config/authsources.php
+      subPath: authsources.php
+
+  volumes:
+  - name: authsources-config
+    hostPath:
+      path: ./authsources/authsources
+      type: Directory

@@ -26,5 +26,7 @@ spec:
   volumes:
   - name: traefik-config
     hostPath:
-      path: ./traefik-dynamic
+      path: ./traefik-dynamic/
       type: DirectoryOrCreate
+
+ 
